@@ -46,12 +46,12 @@ export class AnyActionController implements BazelTargetController {
     public async execute(target: BazelTarget): Promise<void> {
         try {
             this.bazelTargetStateManager.setTargetState(target, BazelTargetState.Executing);
-            const executable = this.configurationManager.getExecutableCommand();
+            const command = await this.buildCommand(target);
 
             await showProgress(`${toGerund(target.action)} ${target.bazelPath}`, (cancellationToken) => {
                 return this.taskService.runTask(
                     `${target.action} ${target.bazelPath}`, // task name
-                    `${executable} ${target.action} ${target.bazelPath}`,
+                    command,
                     this.configurationManager.isClearTerminalBeforeAction(),
                     cancellationToken,
                     target.id
@@ -65,19 +65,21 @@ export class AnyActionController implements BazelTargetController {
     }
 
     public async getExecuteCommand(target: BazelTarget): Promise<string | undefined> {
+        return `${await this.buildCommand(target)}\n`;
+    }
+
+    private async buildCommand(target: BazelTarget): Promise<string> {
         const executable = this.configurationManager.getExecutableCommand();
         const args = target.getBazelArgs();
         const configArgs = target.getConfigArgs();
         const envVars = target.getEnvVars();
-        const command = cleanAndFormat(
+        return cleanAndFormat(
             executable,
             target.action,
             args.toString(),
             configArgs.toString(),
-            target.buildPath,
+            target.bazelPath,
             envVars.toString()
         );
-
-        return `${command}\n`;
     }
 }
