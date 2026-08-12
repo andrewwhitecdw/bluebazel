@@ -74,14 +74,16 @@ export class TestController implements BazelTargetController {
         const configArgs = target.getConfigArgs();
         const envVars = EnvVarsUtils.toTestEnvVars(target.getEnvVars().toStringArray());
         const testArgs = target.getRunArgs();
+        const hasTestArgs = testArgs.toString().length > 0;
 
         const bazelTarget = target.bazelPath;
         const command = cleanAndFormat(
             executable,
-            'test',
+            target.action,
             bazelArgs.toString(),
             configArgs.toString(),
             envVars,
+            ...(hasTestArgs ? ['--'] : []),
             bazelTarget,
             testArgs.toString()
         );
