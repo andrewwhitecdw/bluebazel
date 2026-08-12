@@ -205,17 +205,23 @@ export class UserCommandsController {
     }
 
     private resolveKeywords(input: string): string {
-        let output = input;
-        // First replace keywords
         const regexp = /\$\{([^\s]*)\}/g;
-        let match;
-        do {
-            match = regexp.exec(input);
-            if (match) {
-                output = output.replace(match[0], this.resolveKeyword(match[1]));
-            }
-        } while (match);
-        return output;
+        const expand = (text: string, resolving: Set<string>): string => {
+            return text.replace(regexp, (match, keyword) => {
+                if (resolving.has(keyword)) {
+                    return match;
+                }
+                const value = this.resolveKeyword(keyword);
+                // Unknown keywords are returned unchanged; avoid unnecessary recursion.
+                if (value === match) {
+                    return value;
+                }
+                const nextResolving = new Set(resolving);
+                nextResolving.add(keyword);
+                return expand(value, nextResolving);
+            });
+        };
+        return expand(input, new Set<string>());
     }
 
     private async resolveCommands(input: string): Promise<string> {
