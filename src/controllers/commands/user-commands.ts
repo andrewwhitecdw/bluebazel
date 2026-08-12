@@ -42,12 +42,14 @@ export function registerCustomButtons(context: vscode.ExtensionContext,
         if (buttons !== undefined) {
             buttons.forEach(button => {
                 try {
-                    const disposableCommand = vscode.commands.registerCommand(button.methodName, async (commandOrButton: string | UserCustomButton) => {
-                        // Support both string (backward compatibility) and button object
-                        if (typeof commandOrButton === 'string') {
-                            await userCommandsController.runCustomTask(commandOrButton);
+                    const disposableCommand = vscode.commands.registerCommand(button.methodName, async (commandOrButton?: string | UserCustomButton) => {
+                        // Support both string (backward compatibility) and button object.
+                        // When invoked via keybinding, no argument is passed, so fall back to the closure button.
+                        const target = commandOrButton ?? button;
+                        if (typeof target === 'string') {
+                            await userCommandsController.runCustomTask(target);
                         } else {
-                            await userCommandsController.runCustomTask(commandOrButton.command, commandOrButton.problemMatcher);
+                            await userCommandsController.runCustomTask(target.command, target.problemMatcher);
                         }
                     });
                     context.subscriptions.push(disposableCommand);
