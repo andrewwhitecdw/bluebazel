@@ -85,6 +85,7 @@ export class ShellService {
             proc.on('close', (code) => {
                 if (code !== 0) {
                     reject(new Error(`Error running ${cmd} exited with code: ${code}`));
+                    return;
                 }
                 resolve({ stdout: stdout.trim(), stderr: stderr.trim(), exitCode: code || 0 });
             });
